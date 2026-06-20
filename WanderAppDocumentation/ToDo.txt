@@ -1,0 +1,50 @@
+4. Set Edge Function secrets in the Supabase Dashboard (Settings → Edge Functions → Secrets):
+- SUPABASE_SERVICE_ROLE_KEY = your service role key
+- RESEND_API_KEY = add when you set up email (resend.com — free tier works)
+- EMAIL_FROM = noreply@wander.pet
+- Stripe secrets added later when ready
+- edit pet infor, add blood type, insurance ect but as petprofile and not to show when scanned(when pet is marked lost/missing open up to show mdeical history bloodtype ect)
+
+============================================================================================================================================
+QR code activation flow
+
+Step 1 — Provisioning (/dashboard/admin):
+- Enter the tag's public code (e.g. WT-A1B2C3), NFC UID from the chip, and optional FDX-B microchip number
+- Click Generate QR code — the server generates a 24-char random activation code, hashes it, stores it in the DB, and returns the raw code to the browser
+- The browser renders a QR code pointing to /activate?tag=WT-A1B2C3&code=RAWCODE
+- Download the PNG to print on the packaging insert
+
+Step 2 — Owner activation (when the customer gets their tag):
+1. Customer scans the QR code from the packaging
+2. If not signed up → lands on /auth/signup, creates an account, gets redirected back to /activate
+3. If already logged in → /activate auto-calls the claim-tag Edge Function → shows success → redirects to /dashboard/tags
+
+Important: Set NEXT_PUBLIC_SITE_URL in .env.local to your production domain before printing QR codes, otherwise the URLs will point to localhost.
+==============================================================================================================================================
+What changed and why:
+
+tools/generate_tags.py + tools/pyproject.toml — Run with uv run generate_tags.py 100 --prefix WT --output tags.csv. Generates public_code, a 24-char base64url activation_code, its code_hash (SHA-256), and expires_at. The code_hash goes into Supabase; the activation_code goes on the packaging insert and is never stored.
+
+supabase/functions/claim-tag/index.ts — New Edge Function. Takes activation_code + tag_public_code, hashes the code and compares against activation_codes.code_hash, creates a tag_ownerships row, and marks the activation code as used. Uses service role for DB writes, user JWT for auth.
+
+/t/[public_code]/page.tsx — Now queries tag_ownerships to detect unclaimed tags. Unclaimed → shows a locked card with "Activate this tag" button linking to /activate?tag={public_code}. Claimed → shows the existing pet profile.
+
+/activate/page.tsx — No longer reads code from the URL. Just takes tag and gates on auth.
+
+/activate/ActivateClient.tsx — Now a form whheir activation code from the packaginginsert. No code is ever in the URL.
+
+/dashboard/admin/AdminClient.tsx — QR code now encodes the NFC URL (contactinfo.wander.pet/t/{public_code}) instead of an activate URL with the code embedded. Activation code is shown as "print on packaging insert only."
+
+Next step: Deploy the Edge Function with supabase functions deploy claim-tag (you'll need SUPABASE_SERVICE_ROLE_KEYset as a secret).
+
+Step 1 — generate:
+cd tools
+uv run generate_tags.py generate 100 --prefix WT --output tags.csv
+Opens tags.csv. Fill in the nfc_uid column (and optionally fdxb_chip_number) from your manufacturer's chip list. The activation_code column is what gets printed on the packaging insert.
+
+Step 2 — add credentials:
+Copy .env.example → .env in the tools/ foldevice role key (from Supabase dashboard →Project Settings → API → service_role key). That key stays local, never goes to the DB or the code.
+
+Step 3 — push:
+uv run generate_tags.py push tags.csv
+Inserts one row into nfc_tags and one into ants OK or SKIP per tag. If a nfc_uid columnis blank it errors unless you pass --allow-null-uid.

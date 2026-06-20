@@ -1,0 +1,21 @@
+# Secrets & local env — NEVER commit
+.env
+.env.*
+.env.local
+
+# Supabase CLI local state
+supabase/.temp/
+
+# Generated CSVs (contain raw activation codes — for printing only)
+tools/*.csv
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node / Next.js (covered by wandertag's own .gitignore, but belt-and-suspenders)
+node_modules/
+.next/

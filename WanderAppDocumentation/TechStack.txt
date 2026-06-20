@@ -1,0 +1,8 @@
+WanderTag - techstack
+backend; db = postgres, api, auth ect from supabase
+
+Supabase hosting for backend
+
+Next.js app
+Typescript
+and necessary dependencies

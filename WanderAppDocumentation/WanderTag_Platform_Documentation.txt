@@ -1,0 +1,264 @@
+WanderTag - LOGICAL DATA MODEL & PLATFORM DOCUMENTATION
+
+Version: 1.0 Purpose: Launch-ready architecture for NFC pet
+identification platform.
+
+OVERVIEW
+
+WanderTag is a pet identification platform built around a physical product
+consisting of:
+
+-   NTAG213 NFC tag
+-   Paired FDX-B microchip identifier
+-   Unique public URL
+-   Unique activation code
+
+The NFC tag is scanned by members of the public. The activation code is
+used by the owner to claim the tag.
+
+CORE BUSINESS RULES
+
+1.  One physical WanderTag product contains:
+
+    -   One NFC tag
+    -   One paired FDX-B microchip identifier
+
+2.  A tag can only have one active owner at a time.
+
+3.  Ownership history must be preserved.
+
+4.  A tag can be reassigned between pets over time.
+
+5.  Public users may view public pet information only.
+
+6.  Private owner information must never be exposed directly.
+
+7.  All sensitive operations must go through secured APIs or Edge
+    Functions.
+
+8.  Tags can be marked as(owner privilege):
+
+    -   Active
+    -   Lost
+    -   Stolen
+    -   Disabled
+
+9.  Pets can be marked as(owner privilege):
+
+    -   Safe
+    -   Missing/Lost
+    -   Found
+    -   Deceased
+
+10. Premium subscriptions unlock additional functionality.
+
+SYSTEM COMPONENTS
+
+Frontend: - Next.js Web Application - Future iOS Application - Future
+Android Application
+
+Backend: - Supabase Auth - Supabase Postgres - Supabase Storage -
+Supabase Edge Functions - Row Level Security (RLS)
+
+DATABASE ENTITIES
+
+1. profiles
+
+Stores user accounts.
+
+Fields: - id (PK) - email - display_name - phone - created_at
+
+2. pets
+
+Stores pet information.
+
+Fields: - pet_id (PK) - owner_id (FK -> profiles) - name - species -
+breed - color - birth_date - public_notes - medical_notes - image_url -
+pet_status - created_at
+
+Pet Status Values: - SAFE - LOST - FOUND - DECEASED
+
+3. nfc_tags
+
+Represents the physical WanderTag product.
+
+Fields: - tag_id (PK) - public_code - nfc_uid - fdxb_chip_number -
+status - manufactured_at - created_at
+
+Tag Status Values: - ACTIVE - LOST - STOLEN - DISABLED
+
+Constraints: - public_code unique - nfc_uid unique - fdxb_chip_number
+unique
+
+4. activation_codes
+
+Used for secure claiming.
+
+Fields: - activation_id (PK) - tag_id (FK -> nfc_tags) - code_hash -
+issued_at - claimed_at - expires_at - is_active
+
+Business Rules: - Never store raw activation codes. - Store hash only. -
+One-time use.
+
+5. tag_ownerships
+
+Tracks ownership history.
+
+Fields: - ownership_id (PK) - tag_id (FK -> nfc_tags) - user_id (FK ->
+profiles) - claimed_at - released_at
+
+Constraints: - Only one active owner per tag.
+
+Unique Index: tag_id where released_at is null
+
+6. tag_assignments
+
+Tracks which pet currently wears a tag.
+
+Fields: - assignment_id (PK) - tag_id (FK -> nfc_tags) - pet_id (FK ->
+pets) - assigned_at - unassigned_at
+
+Constraints: - One active pet assignment per tag.
+
+7. tag_scans
+
+Stores scan events.
+
+Fields: - scan_id (PK) - tag_id (FK -> nfc_tags) - scanned_at -
+latitude - longitude - accuracy_meters - user_agent - ip_address -
+referrer
+
+Purpose: - Scan analytics - Lost pet tracking - Last seen locations
+
+8. subscriptions
+
+Stores subscription information.
+
+Fields: - subscription_id (PK) - user_id (FK -> profiles) - plan_type -
+status - started_at - expires_at - payment_provider -
+provider_subscription_id
+
+Plan Types: - FREE - PREMIUM
+
+Subscription Status: - ACTIVE - CANCELLED - EXPIRED - PAST_DUE
+
+PREMIUM FEATURES
+
+Potential Premium Features:
+
+1.  Extended scan history
+2.  Detailed scan analytics
+3.  Multiple emergency contacts
+4.  Lost pet alert notifications
+5.  Geographical scan heatmaps
+6.  Priority support
+7.  Multiple pet profiles
+8.  Veterinary records storage
+9.  Advanced owner profile
+10. Family account sharing
+11. GPS location when scanned (at scanners approval)
+
+LOST PET WORKFLOW
+
+Owner marks pet as LOST.
+
+System: - Updates pet status - Highlights public profile - Enables
+location collection prompts - Increases scan tracking visibility
+
+Public Scanner: - Sees LOST PET warning - Can submit location - Can
+contact owner
+
+Owner: - Views latest scans - Views approximate locations - Receives
+notifications
+
+LOST TAG WORKFLOW
+
+Owner marks tag as LOST.
+
+Tag Status: - LOST
+
+Effects: - Public profile still works - Owner notified of scans - Audit
+trail maintained
+
+STOLEN TAG WORKFLOW
+
+Owner marks tag as STOLEN.
+
+Tag Status: - STOLEN
+
+Effects: - Scan events flagged - Ownership transfer blocked - Admin
+review available
+
+CLAIM TAG WORKFLOW
+
+1.  User registers.
+2.  User scans activation QR code.
+3.  Activation code sent to Edge Function.
+4.  Code hash validated.
+5.  Ownership record created.
+6.  Activation marked as claimed.
+7.  User assigns tag to pet.
+
+PUBLIC NFC SCAN WORKFLOW
+
+NFC URL: https://contactinfo.wander.pet/t/{public_code}
+
+Lookup Sequence:
+
+public_code -> nfc_tags -> active tag_assignment -> pet -> active owner
+
+Public Output: - Pet name - Pet image - Lost status - Public notes -
+Contact owner action
+
+SECURITY MODEL
+
+RLS Enabled: - profiles - pets - nfc_tags - activation_codes -
+tag_ownerships - tag_assignments - tag_scans - subscriptions
+
+Rules:
+
+Authenticated Users: - Access only their own records
+
+Public Users: - Access only public pet profile view
+
+Service Role: - Admin operations only
+
+Never Expose: - activation_code_hash - internal identifiers - private
+notes - payment metadata
+
+EDGE FUNCTIONS
+
+Functions:
+
+-   claim-tag
+-   activate-tag
+-   transfer-tag
+-   report-lost-pet
+-   report-lost-tag
+-   report-stolen-tag
+-   log-scan
+-   contact-owner
+-   subscription-webhook
+-   admin-review
+
+STORAGE
+
+Pet Images: pets/{owner_id}/{pet_id}/
+
+Bonus: - Vaccination records - Veterinary documents - Ownership
+certificates - Innsurance
+
+FUTURE ROADMAP
+
+-   Mobile applications
+-   Push notifications
+-   QR-only products
+-   Family accounts
+-   Veterinary integrations
+-   Shelter integrations
+-   GPS device integrations
+-   Subscription upgrades
+-   Analytics dashboards
+-   International chip registry integrations
+
+END OF DOCUMENT
