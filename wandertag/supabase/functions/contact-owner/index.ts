@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     message_text,
   });
 
-  if (insertError) return err("Failed to store message", 500);
+  if (insertError) return err(`Failed to store message: ${insertError.message}`, 500);
 
   // Get active owner's email for notification
   const { data: ownership } = await supabase

@@ -39,3 +39,10 @@ enable_confirmations = false
 
 [edge_runtime]
 enabled = true
+
+# log-scan and contact-owner are called by anonymous visitors — no JWT available
+[functions.log-scan]
+verify_jwt = false
+
+[functions.contact-owner]
+verify_jwt = false

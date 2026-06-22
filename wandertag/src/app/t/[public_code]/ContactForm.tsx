@@ -23,6 +23,7 @@ export default function ContactForm({ publicCode, petName }: { publicCode: strin
           headers: {
             "Content-Type": "application/json",
             apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+            Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!}`,
           },
           body: JSON.stringify({ public_code: publicCode, ...form }),
         }
