@@ -29,6 +29,7 @@ export default function ScanLogger({ publicCode }: { publicCode: string }) {
             headers: {
               "Content-Type": "application/json",
               apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+              Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!}`,
             },
             body: JSON.stringify({ public_code: publicCode, latitude, longitude, accuracy_meters: accuracy }),
           }
